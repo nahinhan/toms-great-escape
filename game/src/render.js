@@ -303,7 +303,7 @@ function drawKnife(ctx, k, camX) {
   ctx.restore();
 }
 
-function drawTurkey(ctx, t, camX, time) {
+function drawTurkey(ctx, t, camX, time, chased) {
   const x = t.x - camX;
   const y = t.y;
   if (t.hidden) {
@@ -313,6 +313,19 @@ function drawTurkey(ctx, t, camX, time) {
     ctx.ellipse(x + 29, FIELD.groundY - 58, 10, 16, 0.3, 0, Math.PI * 2);
     ctx.fill();
     return;
+  }
+  // Sprinting kicks up speed lines behind Tom.
+  if (t.speed > 300 && t.onGround) {
+    ctx.strokeStyle = 'rgba(255, 246, 227, 0.55)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i += 1) {
+      const ly = y + 8 + i * 18 + ((time * 500 + i * 37) % 24);
+      const lx = x - 14 - ((time * 700 + i * 53) % 60);
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx + 34, ly);
+      ctx.stroke();
+    }
   }
   const blink = t.invulnerable > 0 && Math.floor(time * 12) % 2 === 0;
   ctx.save();
@@ -382,6 +395,15 @@ function drawTurkey(ctx, t, camX, time) {
   ctx.beginPath();
   ctx.arc(x + 51, y + 5, 2, 0, Math.PI * 2);
   ctx.fill();
+  // A worried sweat drop when Ben is chasing him.
+  if (chased) {
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath();
+    ctx.moveTo(x + 40, y - 8);
+    ctx.quadraticCurveTo(x + 46, y - 2, x + 40, y + 2);
+    ctx.quadraticCurveTo(x + 34, y - 2, x + 40, y - 8);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -499,7 +521,7 @@ export function drawScene(ctx, s, camX) {
   for (const k of s.knives) drawKnife(ctx, k, camX);
   drawParticles(ctx, s.particles, camX);
   drawFarmer(ctx, s.farmer, camX, s.time);
-  drawTurkey(ctx, s.turkey, camX, s.time);
+  drawTurkey(ctx, s.turkey, camX, s.time, s.farmer.mode === 'chase');
 }
 
 export function zoneName(distanceM) {
