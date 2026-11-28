@@ -53,6 +53,15 @@ export const PICKUP = {
   feather: 250,
 };
 
+/** Chain pickups without a hit and the points multiply: every 5 in a row adds one, up to x3. */
+export const COMBO = {
+  perStep: 5,
+  maxMul: 3,
+};
+
+/** How long a zone's name banner stays on screen when Tom enters it. */
+export const BANNER_SECONDS = 1.8;
+
 export const SCORE = {
   escapeBonus: 500,
   lifeBonus: 100,
@@ -61,7 +70,10 @@ export const SCORE = {
 export const ZONES = [
   { name: 'Farmyard', from: 0, to: 350, farmer: 1.0, knives: 1.0, label: 'the farmyard' },
   { name: 'Barn', from: 350, to: 700, farmer: 1.12, knives: 1.25, label: 'the barn' },
-  { name: 'Kitchen', from: 700, to: 1000, farmer: 1.25, knives: 1.5, label: 'the kitchen' },
+  { name: 'Kitchen', from: 700, to: 900, farmer: 1.25, knives: 1.5, label: 'the kitchen' },
+  // The woods: the last 100 metres. Ben gives up at the tree line and the knives stop —
+  // a clear sprint to freedom, lined with corn and golden feathers.
+  { name: 'Woods', from: 900, to: 1000, farmer: 0, knives: 0, label: 'the woods' },
 ];
 
 export const PALETTE = {
