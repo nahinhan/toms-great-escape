@@ -71,11 +71,39 @@ export function drawHud(ctx, s) {
   ctx.textAlign = 'left';
   if (f.mode === 'chase') ctx.fillText('HE IS CHASING YOU!', 950, 40);
   else if (f.mode === 'search') ctx.fillText('He is searching… stay hidden!', 950, 40);
+  else if (s.zone >= 3) ctx.fillText('He gave up — run!', 950, 40);
   else if (gap < 8) ctx.fillText(`Farmer ${gap} m behind — run!`, 950, 40);
   else ctx.fillText(`Farmer ${gap} m behind`, 950, 40);
   ctx.fillStyle = PALETTE.muted;
   ctx.font = '13px system-ui, sans-serif';
   ctx.fillText(f.mode === 'chase' ? 'Sprint (→) or hide (↓) in hay, a bush or a crate' : 'Jump fences and ovens, dodge the falling knives', 950, 64);
+
+  // The combo: chain pickups without a hit and the points multiply.
+  if (s.comboMul > 1) {
+    ctx.fillStyle = '#f2c94c';
+    ctx.font = 'bold 22px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Combo x${s.comboMul} — ${s.combo} in a row!`, FIELD.width / 2, 116);
+  }
+
+  // The zone banner, big in the middle for a couple of seconds after Tom enters a new zone.
+  if (s.bannerT > 0 && s.banner) {
+    const alpha = Math.min(1, s.bannerT / 0.6);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(20, 12, 6, 0.55)';
+    ctx.beginPath();
+    ctx.roundRect(FIELD.width / 2 - 220, 300, 440, 84, 14);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232, 163, 60, 0.7)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#f2c94c';
+    ctx.font = 'bold 44px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`THE ${s.banner.toUpperCase()}`, FIELD.width / 2, 356);
+    ctx.restore();
+  }
 
   // The hide prompt, when Tom stands by a hiding spot and the farmer is near.
   if (!t.hidden && f.mode !== 'patrol') {
@@ -104,6 +132,9 @@ function titleScreen(ctx, best) {
   ctx.fillText('Run 1000 m through the farmyard, the barn and the kitchen to reach the woods.', FIELD.width / 2, 290);
   ctx.fillText('Jump the fences and the ovens. Dodge the falling carving knives.', FIELD.width / 2, 322);
   ctx.fillText('Hide in haystacks, bushes and crates when Ben chases you — but he searches them.', FIELD.width / 2, 354);
+  ctx.fillStyle = '#f2c94c';
+  ctx.font = '20px system-ui, sans-serif';
+  ctx.fillText('Chain pickups without a hit to build a combo up to x3 — and sprint the last 100 m, Ben gives up at the tree line!', FIELD.width / 2, 386);
   ctx.fillStyle = PALETTE.muted;
   ctx.font = '18px system-ui, sans-serif';
   ctx.fillText('← → steer · ↑ / Space / click jump · ↓ hide · P pause · M mute · R restart', FIELD.width / 2, 420);
