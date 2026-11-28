@@ -11,9 +11,11 @@ A turkey escape game: Tom the turkey runs 1000 metres from the farmyard, through
 - **← →** steer (slow down / sprint), **↑ / Space / click** jump, **↓** hide near a haystack, bush or crate
 - **P** pause, **M** mute, **R** restart
 - Collect corn (+50), pumpkin pie (+100) and golden feathers (+250)
+- **Combo:** chain pickups without a hit and the points multiply — every 5 in a row adds one, up to x3. A hit breaks the chain
+- **The woods:** the last 100 m are a clear sprint — Ben gives up at the tree line, the knives stop, and the path is lined with corn and golden feathers
 - Three lives. Reach the woods to escape; get caught and Thanksgiving dinner is on
 
-The farmer patrols, chases when he spots you, searches the hiding spots when you slip out of sight, and cuts you off with a burst when you are cornered by a fence. The escape gets harder from the farmyard to the barn to the kitchen, where the ovens glow and the knives fall faster.
+The farmer patrols, chases when he spots you, searches the hiding spots when you slip out of sight, and cuts you off with a burst when you are cornered by a fence. The escape gets harder from the farmyard to the barn to the kitchen, where the ovens glow and the knives fall faster — then the woods, where you are finally free.
 
 ## Run it
 
