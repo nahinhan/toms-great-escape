@@ -12,6 +12,7 @@ import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './hud.js';
 const START_SECONDS = 5;
 const PLAY_SECONDS = 24;
 const KITCHEN_SECONDS = 20;
+const WOODS_SECONDS = 12;
 const END_LIMIT_SECONDS = 600;
 
 /** The nearest thing to jump — a fence, an oven or a stuck knife — with its distance ahead. */
@@ -135,13 +136,30 @@ export function autopilot(s) {
 }
 
 /**
- * Set `world` to the named scene (start, play, kitchen or end; any other name is start) and
- * return the screen to draw over it and the best score to show.
+ * Set `world` to the named scene (start, play, kitchen, woods or end; any other name is
+ * start) and return the screen to draw over it and the best score to show.
  */
 export function stageShot(name, world) {
   resetWorld(world);
-  if (name !== 'play' && name !== 'kitchen' && name !== 'end') {
+  if (name !== 'play' && name !== 'kitchen' && name !== 'woods' && name !== 'end') {
     return { screen: SCREEN_TITLE, best: 0 };
+  }
+  if (name === 'woods') {
+    // Jump the escape to the woods' tree line, then sprint it from there: Ben has given
+    // up, the knives have stopped, and the path is lined with corn and golden feathers.
+    world.turkey.x = 900 * PX_PER_M + 160;
+    world.farmer.x = world.turkey.x - 800;
+    world.spawnedUpTo = world.turkey.x + 600;
+    world.distanceM = 900;
+    world.zone = 3;
+    for (let i = 0; i < WOODS_SECONDS / STEP; i += 1) {
+      const events = stepWorld(world, STEP, autopilot(world));
+      if (events & (EVENT_OVER | EVENT_ESCAPED)) break;
+    }
+    // Fresh banner for the frame, so the shot shows the zone's name.
+    world.banner = 'Woods';
+    world.bannerT = 1.8;
+    return { screen: world.escaped || world.over ? SCREEN_OVER : SCREEN_PLAY, best: world.score };
   }
   if (name === 'kitchen') {
     // Jump the escape to the kitchen's door, then play it from there.
