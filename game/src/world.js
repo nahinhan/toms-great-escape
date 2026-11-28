@@ -3,7 +3,7 @@
 // in, corn, pie and golden feathers to collect, carving knives that fall where they are
 // telegraphed, and the kitchen's ovens. It scores the run and reports what happened.
 
-import { ESCAPE_M, FARMER, FIELD, KNIFE, LIVES, PICKUP, PX_PER_M, SCORE, STEP, ZONES } from './config.js';
+import { BANNER_SECONDS, COMBO, ESCAPE_M, FARMER, FIELD, KNIFE, LIVES, PICKUP, PX_PER_M, SCORE, STEP, ZONES } from './config.js';
 import { createFarmer, MODE_CHASE, MODE_PATROL, MODE_SEARCH, stepFarmer } from './farmer.js';
 import { createTurkey, hurtTurkey, stepTurkey } from './turkey.js';
 
@@ -25,6 +25,10 @@ export function createWorld(random) {
     distanceM: 0,
     score: 0,
     pickupScore: 0,
+    combo: 0,
+    comboMul: 1,
+    banner: '',
+    bannerT: 0,
     lives: LIVES,
     zone: 0,
     obstacles: [],
@@ -51,6 +55,10 @@ export function resetWorld(s) {
   s.distanceM = 0;
   s.score = 0;
   s.pickupScore = 0;
+  s.combo = 0;
+  s.comboMul = 1;
+  s.banner = '';
+  s.bannerT = 0;
   s.lives = LIVES;
   s.zone = 0;
   s.obstacles = [];
@@ -81,6 +89,20 @@ export function zoneOf(distanceM) {
 function spawnPattern(s, x) {
   const r = s.random;
   const zone = s.zone;
+  // The woods are a clear sprint to freedom: no fences, ovens or mud, just a trail of
+  // corn, pie and golden feathers to run through.
+  if (zone >= 3) {
+    const roll = r.next();
+    if (roll < 0.5) {
+      const n = 3 + Math.floor(r.next() * 3);
+      for (let i = 0; i < n; i += 1) s.pickups.push({ kind: 'corn', x: x + i * 56, y: FIELD.groundY - 46, taken: false });
+    } else if (roll < 0.75) {
+      s.pickups.push({ kind: 'feather', x, y: FIELD.groundY - 150, taken: false });
+    } else {
+      s.pickups.push({ kind: 'pie', x, y: FIELD.groundY - 46, taken: false });
+    }
+    return;
+  }
   const roll = r.next();
   // Solid obstacles never stand close together: one jump clears one fence or oven, and the
   // turkey always lands on clear ground with room to jump again.
@@ -149,6 +171,9 @@ function hit(s, fromX, cause) {
   if (s.turkey.invulnerable > 0 || s.over) return;
   s.lives -= 1;
   s.lastHit = cause;
+  // A hit breaks the pickup chain: the combo is gone.
+  s.combo = 0;
+  s.comboMul = 1;
   hurtTurkey(s.turkey, fromX);
   s.events |= EVENT_HIT;
   if (s.lives <= 0) {
@@ -176,7 +201,14 @@ export function stepWorld(s, dt, input) {
   const t = s.turkey;
   const f = s.farmer;
 
-  s.zone = zoneOf(s.distanceM);
+  // A new zone gets its name banner, shown for a couple of seconds.
+  const newZone = zoneOf(s.distanceM);
+  if (newZone !== s.zone) {
+    s.zone = newZone;
+    s.banner = ZONES[newZone].name;
+    s.bannerT = BANNER_SECONDS;
+  }
+  if (s.bannerT > 0) s.bannerT -= dt;
   const zone = ZONES[s.zone];
   const farmerMul = zone.farmer;
   const knifeMul = zone.knives;
@@ -187,9 +219,9 @@ export function stepWorld(s, dt, input) {
     s.spawnedUpTo += s.random.range(150, 280);
   }
 
-  // Falling knives, telegraphed first by a glint and a shadow.
+  // Falling knives, telegraphed first by a glint and a shadow. None fall in the woods.
   s.knifeTimer -= dt;
-  if (s.knifeTimer <= 0) {
+  if (knifeMul > 0 && s.knifeTimer <= 0) {
     // Knives land well ahead of the turkey: he reaches them after they have landed (and can
     // jump the stuck blade) or while they are still high — never on his head as they fall.
     let x = t.x + s.random.range(700, 1100);
@@ -267,14 +299,17 @@ export function stepWorld(s, dt, input) {
     }
   }
 
-  // Pickups.
+  // Pickups. Each one without a hit lengthens the chain, and every five in a row
+  // multiplies the points, up to x3.
   for (const p of s.pickups) {
     if (p.taken || t.hidden) continue;
     const dx = t.x + 29 - p.x;
     const dy = t.y + 26 - p.y;
     if (Math.abs(dx) < 44 && Math.abs(dy) < 44) {
       p.taken = true;
-      s.pickupScore += PICKUP[p.kind];
+      s.combo += 1;
+      s.comboMul = 1 + Math.min(Math.floor(s.combo / COMBO.perStep), COMBO.maxMul - 1);
+      s.pickupScore += PICKUP[p.kind] * s.comboMul;
       s.events |= EVENT_PICKUP;
     }
   }
